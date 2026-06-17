@@ -33,8 +33,7 @@ class ChallengeStatisticsServicer(ChallengeStatisticsEndpointsServicer):
         stats = await self._events_dao.get_user_challenge_stats(request.user_id, user_level, user_stage)
 
         logger.info(
-            f"Returning {len(stats)} challenge stats for user={request.user_id} "
-            f"level={user_level} stage={user_stage}"
+            f"Returning {len(stats)} challenge stats for user={request.user_id} level={user_level} stage={user_stage}"
         )
         return ChallengeStatisticsApi.GetUserChallengeStats.Response(
             challenges=[

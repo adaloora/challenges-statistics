@@ -5,6 +5,7 @@ a test Kafka producer for sending events, and cleans the DB between scenarios.
 """
 
 import asyncio
+import contextlib
 import logging
 import sys
 
@@ -12,7 +13,7 @@ from behave.runner import Context
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from challenges_statistics.db.codegen.sqlalchemy.models.challenge_events import Base, ChallengeEvent
+from challenges_statistics.db.codegen.sqlalchemy.models.challenge_events import ChallengeEvent
 from challenges_statistics.features import DB_URL, KAFKA_BOOTSTRAP_SERVERS
 from challenges_statistics.features.support.kafka_producer import TestKafkaProducer
 
@@ -47,7 +48,7 @@ def before_all(context: Context) -> None:
     logger.info("Application started for behave tests")
 
 
-def before_scenario(context: Context, scenario) -> None:
+def before_scenario(context: Context, _scenario) -> None:
     """Clean challenge_events table before each scenario."""
 
     async def _cleanup():
@@ -62,10 +63,8 @@ def after_all(context: Context) -> None:
     # Stop the application
     if hasattr(context, "app_task") and context.app_task:
         context.app_task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             __loop.run_until_complete(context.app_task)
-        except asyncio.CancelledError:
-            pass
 
     # Stop Kafka producer
     if hasattr(context, "kafka_producer"):

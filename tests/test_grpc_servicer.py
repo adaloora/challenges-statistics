@@ -3,10 +3,10 @@ gRPC servicer tests: exercises ChallengeStatisticsServicer.GetUserChallengeStats
 through the proto request/response types (no network — calls the servicer directly).
 """
 
-import pytest
-import pytest_asyncio
 from unittest.mock import AsyncMock
 
+import pytest
+import pytest_asyncio
 from grpc import StatusCode
 from loora.challenges_statistics.api.protobuf.challenge_selection_pb2 import ChallengeStatisticsApi
 from loora.common.types.protobuf.challenges_pb2 import ChallengeLevel, ChallengeStage
@@ -53,19 +53,21 @@ async def test_get_stats_after_events(
         ("ch_02", False, "lesson_4", "2026-06-09T19:00:00Z"),
     ]
     for challenge_id, detected, lesson_id, ts in events:
-        await processor.process(ChallengeStatisticsEvent(
-            event_type="CHALLENGE_STATISTICS",
-            user_id="user_1",
-            lesson_id=lesson_id,
-            business_id="biz_1",
-            event_ts=ts,
-            challenge_statistics_data={
-                "challenge_id": challenge_id,
-                "user_level": "CHALLENGE_LEVEL_BEGINNER",
-                "user_stage": "CHALLENGE_STAGE_WARMUP",
-                "detected": detected,
-            },
-        ))
+        await processor.process(
+            ChallengeStatisticsEvent(
+                event_type="CHALLENGE_STATISTICS",
+                user_id="user_1",
+                lesson_id=lesson_id,
+                business_id="biz_1",
+                event_ts=ts,
+                challenge_statistics_data={
+                    "challenge_id": challenge_id,
+                    "user_level": "CHALLENGE_LEVEL_BEGINNER",
+                    "user_stage": "CHALLENGE_STAGE_WARMUP",
+                    "detected": detected,
+                },
+            )
+        )
 
     response = await servicer.GetUserChallengeStats(
         ChallengeStatisticsApi.GetUserChallengeStats.Request(
@@ -110,32 +112,36 @@ async def test_level_stage_isolation(
     processor: EventProcessor,
 ):
     """Events at different level/stage don't leak into each other's stats."""
-    await processor.process(ChallengeStatisticsEvent(
-        event_type="CHALLENGE_STATISTICS",
-        user_id="user_1",
-        lesson_id="lesson_1",
-        business_id="biz_1",
-        event_ts="2026-06-09T16:00:00Z",
-        challenge_statistics_data={
-            "challenge_id": "ch_beginner",
-            "user_level": "CHALLENGE_LEVEL_BEGINNER",
-            "user_stage": "CHALLENGE_STAGE_WARMUP",
-            "detected": True,
-        },
-    ))
-    await processor.process(ChallengeStatisticsEvent(
-        event_type="CHALLENGE_STATISTICS",
-        user_id="user_1",
-        lesson_id="lesson_2",
-        business_id="biz_1",
-        event_ts="2026-06-09T17:00:00Z",
-        challenge_statistics_data={
-            "challenge_id": "ch_intermediate",
-            "user_level": "CHALLENGE_LEVEL_INTERMEDIATE",
-            "user_stage": "CHALLENGE_STAGE_CORE",
-            "detected": True,
-        },
-    ))
+    await processor.process(
+        ChallengeStatisticsEvent(
+            event_type="CHALLENGE_STATISTICS",
+            user_id="user_1",
+            lesson_id="lesson_1",
+            business_id="biz_1",
+            event_ts="2026-06-09T16:00:00Z",
+            challenge_statistics_data={
+                "challenge_id": "ch_beginner",
+                "user_level": "CHALLENGE_LEVEL_BEGINNER",
+                "user_stage": "CHALLENGE_STAGE_WARMUP",
+                "detected": True,
+            },
+        )
+    )
+    await processor.process(
+        ChallengeStatisticsEvent(
+            event_type="CHALLENGE_STATISTICS",
+            user_id="user_1",
+            lesson_id="lesson_2",
+            business_id="biz_1",
+            event_ts="2026-06-09T17:00:00Z",
+            challenge_statistics_data={
+                "challenge_id": "ch_intermediate",
+                "user_level": "CHALLENGE_LEVEL_INTERMEDIATE",
+                "user_stage": "CHALLENGE_STAGE_CORE",
+                "detected": True,
+            },
+        )
+    )
 
     beginner_resp = await servicer.GetUserChallengeStats(
         ChallengeStatisticsApi.GetUserChallengeStats.Request(

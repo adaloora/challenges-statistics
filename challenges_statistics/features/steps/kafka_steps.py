@@ -85,5 +85,5 @@ async def step_wait_for_processing(context: Context, seconds: float):
 
 @when("{seconds:f} seconds have passed")
 @async_run_until_complete()
-async def step_wait(context: Context, seconds: float):
+async def step_wait(_context: Context, seconds: float):
     await asyncio.sleep(seconds)

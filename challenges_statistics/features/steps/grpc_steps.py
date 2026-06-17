@@ -50,7 +50,7 @@ async def step_stats_returns_challenges(
 @then("a stats request {request:StatsRequest} returns no challenges")
 @async_run_until_complete()
 async def step_stats_returns_empty(
-    context: Context,
+    _context: Context,
     request: ChallengeStatisticsApi.GetUserChallengeStats.Request,
 ):
     async with grpc.aio.insecure_channel(GRPC_TARGET) as channel:
@@ -63,7 +63,7 @@ async def step_stats_returns_empty(
 @then("a stats request {request:StatsRequest} fails with {expected:GRpcStatus}")
 @async_run_until_complete()
 async def step_stats_fails(
-    context: Context,
+    _context: Context,
     request: ChallengeStatisticsApi.GetUserChallengeStats.Request,
     expected: grpc.StatusCode,
 ):

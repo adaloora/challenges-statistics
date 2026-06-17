@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 import pytest_asyncio
@@ -21,7 +21,7 @@ async def test_insert_event(dao: ChallengeEventsDAO):
         challenge_id="ch_01",
         business_id="biz_1",
         detected=True,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         lesson_id="lesson_1",
     )
 
@@ -42,7 +42,7 @@ async def test_user_challenge_stats(dao: ChallengeEventsDAO):
             challenge_id="ch_01",
             business_id="biz_1",
             detected=detected,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             lesson_id="lesson_1",
         )
 
@@ -55,7 +55,7 @@ async def test_user_challenge_stats(dao: ChallengeEventsDAO):
             challenge_id="ch_02",
             business_id="biz_1",
             detected=False,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             lesson_id="lesson_2",
         )
 
@@ -81,7 +81,7 @@ async def test_user_isolation(dao: ChallengeEventsDAO):
         challenge_id="ch_01",
         business_id="biz_1",
         detected=True,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         lesson_id="lesson_1",
     )
     await dao.insert_event(
@@ -91,7 +91,7 @@ async def test_user_isolation(dao: ChallengeEventsDAO):
         challenge_id="ch_02",
         business_id="biz_1",
         detected=True,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         lesson_id="lesson_2",
     )
 
@@ -110,7 +110,7 @@ async def test_level_stage_isolation(dao: ChallengeEventsDAO):
         challenge_id="ch_beginner_warmup",
         business_id="biz_1",
         detected=True,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         lesson_id="lesson_1",
     )
     await dao.insert_event(
@@ -120,7 +120,7 @@ async def test_level_stage_isolation(dao: ChallengeEventsDAO):
         challenge_id="ch_intermediate_core",
         business_id="biz_1",
         detected=True,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         lesson_id="lesson_2",
     )
 

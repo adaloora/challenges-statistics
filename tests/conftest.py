@@ -2,7 +2,7 @@ import pytest_asyncio
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from challenges_statistics.db.codegen.sqlalchemy.models.challenge_events import Base, ChallengeEvent
+from challenges_statistics.db.codegen.sqlalchemy.models.challenge_events import Base
 
 DB_URL = "postgresql+asyncpg://postgres:postgres@localhost:5433/test_challenges"
 

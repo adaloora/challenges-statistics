@@ -2,10 +2,10 @@ import asyncio
 import os
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from alembic import context
 from challenges_statistics import PROJECT_ROOT
 from challenges_statistics.configuration import load_configuration
 from challenges_statistics.db.codegen.sqlalchemy.models.challenge_events import Base

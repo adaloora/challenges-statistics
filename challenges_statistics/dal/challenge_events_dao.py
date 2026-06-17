@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 
 
 class ChallengeEventsDAO(SqlAlchemyDAO):
-
     @track_db_operation("ChallengeEventsDAO", "insert_event")
     async def insert_event(
         self,

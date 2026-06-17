@@ -85,6 +85,7 @@ CHALLENGE_EVENT_3 = {
 
 # ─── Tests ──────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_non_challenge_event_is_skipped():
     result = simulate_kafka_filter(LESSON_COMPLETION_EVENT)
