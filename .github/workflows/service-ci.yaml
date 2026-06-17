@@ -1,0 +1,173 @@
+name: CI - Service
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to deploy
+        required: false
+        type: string
+        default: '0.0.0'
+      ecr_push:
+        description: 'Push Container to ECR'
+        required: true
+        type: boolean
+        default: true
+      ecr_name:
+        description: ECR repository name
+        required: false
+        type: string
+      service_path:
+        description: 'Service Path'
+        required: false
+        type: string
+        default: '.'
+      service:
+        description: Service to deploy
+        required: true
+        type: string
+      mono_repo:
+        description: 'Mono Repo'
+        required: true
+        type: boolean
+      run_tests:
+        description: 'Run Tests'
+        required: false
+        type: boolean
+        default: false
+      send_message:
+        description: 'Send Message'
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      deployer_access_role:
+        required: true
+      docker_hub_token:
+        required: true
+      nexus_username:
+        required: true
+      nexus_password:
+        required: true
+
+jobs:
+  ruff-checks:
+    environment: dev
+    runs-on: dev-loora-runner
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Ruff check
+        uses: astral-sh/ruff-action@v4.0.0
+        with:
+          args: check
+          version: '0.15.16'
+          src: ${{ inputs.service_path }}
+
+      - name: Ruff format check
+        uses: astral-sh/ruff-action@v4.0.0
+        with:
+          args: format --check
+          version: '0.15.16'
+          src: ${{ inputs.service_path }}
+
+  run-tests:
+    if: ${{ inputs.run_tests }}
+    environment: dev
+    runs-on: dev-loora-runner
+    needs:
+      - ruff-checks
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Setup Docker Compose
+        uses: docker/setup-compose-action@v1
+        with:
+          version: latest
+
+      - name: Install Poe
+        run: poetry self add 'poethepoet[poetry_plugin]'
+
+      - name: Configure AWS credentials
+        uses: loora-ai/actions-workflows/.github/actions/aws-credentials@ci-v2
+        id: set-aws-region
+        with:
+          region: eu-central-1
+          deployer_access_role: ${{ secrets.deployer_access_role }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          registry-type: private
+
+      - name: Start required Docker containers
+        run: docker compose -f compose.cicd.yaml up --wait -d
+
+      - name: Install dependencies
+        run: poetry install --with dev --no-interaction --no-root
+        env:
+          POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_USERNAME: ${{ secrets.nexus_username }}
+          POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_PASSWORD: ${{ secrets.nexus_password }}
+          POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_USERNAME: ${{ secrets.nexus_username }}
+          POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_PASSWORD: ${{ secrets.nexus_password }}
+
+      - name: Run database migrations
+        run: poetry poe migrate-database-test-latest
+
+      - name: Run unit tests
+        run: poetry poe run-tests
+
+      - name: Run behave tests
+        run: poetry poe run-behave
+        env:
+          TZ: UTC
+
+  build-and-publish-image:
+    runs-on: dev-loora-runner
+    environment: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Configure AWS credentials
+        uses: loora-ai/actions-workflows/.github/actions/aws-credentials@ci-v2
+        id: set-aws-region
+        with:
+          region: eu-central-1
+          deployer_access_role: ${{ secrets.DEPLOYER_ACCESS_ROLE }}
+
+      - name: Docker validation
+        if: ${{ inputs.ecr_push == 'true' }}
+        uses: loora-ai/actions-workflows/.github/actions/docker-validations@ci-v2
+        id: docker-validation
+        with:
+          tag_version: ${{ inputs.version }}
+          ecr_repo: ${{ inputs.ecr_name }}
+          validate_not_exists: "true"
+
+      - name: Build, tag, and push image to Amazon ECR
+        uses: loora-ai/actions-workflows/.github/actions/build-tag-push-ecr@ci-v2
+        id: vars
+        with:
+          context: ${{ inputs.service_path }}
+          ecr_repo: ${{ inputs.ecr_name }}
+          image_version: ${{ inputs.version }}
+          region: ${{ steps.set-aws-region.outputs.REGION }}
+          secrets: |
+            POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_USERNAME=${{ secrets.nexus_username }}
+            POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_PASSWORD=${{ secrets.nexus_password }}
+            POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_USERNAME=${{ secrets.nexus_username }}
+            POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_PASSWORD=${{ secrets.nexus_password }}
+          build_args: |
+            VERSION=${{ inputs.version }}
+          ecr_push: ${{ inputs.ecr_push }}
+          docker_hub_token: ${{ secrets.docker_hub_token }}
+          mono_repo: ${{ inputs.mono_repo }}
+          service: ${{ inputs.service }}
+          send_message: ${{ inputs.send_message }}

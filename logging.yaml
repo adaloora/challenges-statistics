@@ -1,0 +1,44 @@
+version: 1
+disable_existing_loggers: False
+
+formatters:
+  loora:
+    format: '%(asctime)s.%(msecs)03d [%(process)d] %(levelname)-4s |%(name).128s| - %(message)s'
+    datefmt: '%Y-%m-%d %H:%M:%S'
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    formatter: loora
+    level: INFO
+    stream: ext://sys.stdout
+
+root:
+  level: INFO
+  handlers: [ console ]
+
+loggers:
+  httpx:
+    propagate: false
+    handlers: [ ]
+  httpcore:
+    propagate: false
+    handlers: [ ]
+  aiokafka:
+    propagate: false
+    handlers: [ ]
+  uvicorn.access:
+    propagate: false
+    handlers: [ ]
+  uvicorn:
+    level: INFO
+    handlers: [ console ]
+    propagate: false
+  uvicorn.error:
+    level: ERROR
+    handlers: [ console ]
+    propagate: false
+  asyncio:
+    level: WARN
+    handlers: [ console ]
+    propagate: false

@@ -1,0 +1,7 @@
+mono_repo: false
+
+challenges-statistics:
+  serviceName: challenges-statistics
+  servicePath: .
+  ecrName: loora.ai/challenges-statistics
+  argocdDirPath: challenges-statistics

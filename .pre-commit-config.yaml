@@ -1,0 +1,11 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.3
+    hooks:
+      # Run the linter
+      - id: ruff-check
+        args: [ --fix ]
+        language_version: python3.12
+      # Run the formatter
+      - id: ruff-format
+        language_version: python3.12

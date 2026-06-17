@@ -1,0 +1,85 @@
+services:
+  #######################################################################################################################################
+  timescaledb:
+    image: timescale/timescaledb:2.27.2-pg18
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb:/var/lib/postgresql
+    command: >
+      postgres
+      -c log_statement=all
+  #######################################################################################################################################
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.8.2
+    hostname: zookeeper
+    ports:
+      - 2181:2181
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    healthcheck:
+      test: nc -z localhost 2181 || exit -1
+      interval: 30s
+      timeout: 5s
+      retries: 5
+  #######################################################################################################################################
+  broker:
+    image: confluentinc/cp-kafka:7.8.2
+    hostname: broker
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - 9092:9092
+      - 29092:29092
+      - 19092:19092
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 3333
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: kafka-topics --bootstrap-server broker:9092 --list
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=broker:9092
+
+  #######################################################################################################################################
+
+volumes:
+  timescaledb:
+
+secrets:
+  POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_USERNAME:
+    environment: POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_USERNAME
+  POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_PASSWORD:
+    environment: POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_PASSWORD
+
+################ TO RUN LOCALLY ################
+
+# 1. START INFRASTRUCTURE SERVICES
+# docker compose up -d timescaledb broker zookeeper kafka-ui
+
+# 2. RUN MIGRATIONS
+# LOORA__ENV=local poetry run alembic -c challenges_statistics/db/migrations/alembic.ini upgrade head
+
+# 3. RUN APPLICATION FROM PYCHARM OR COMMAND LINE
+# python -m challenges_statistics --environment local

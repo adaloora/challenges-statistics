@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: 'Service Name'
+        required: true
+        type: string
+      version:
+        description: 'Version'
+        required: false
+        type: string
+        default: '0.0.0'
+      ecr_push:
+        description: 'Push Container to ECR'
+        required: false
+        type: boolean
+        default: false
+      ecr_name:
+        description: ECR repository name
+        required: false
+        type: string
+        default: ''
+      mono_repo:
+        description: 'Mono Repo'
+        required: false
+        type: boolean
+        default: false
+      service_path:
+        description: 'Service Path'
+        required: false
+        type: string
+        default: '.'
+      run_tests:
+        description: 'Run Tests'
+        required: false
+        type: boolean
+        default: false
+      send_message:
+        description: 'Send Message'
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  challenges-statistics:
+    uses: ./.github/workflows/service-ci.yaml
+    with:
+      service: ${{ inputs.service }}
+      version: ${{ inputs.version }}
+      ecr_push: ${{ inputs.ecr_push }}
+      ecr_name: ${{ inputs.ecr_name }}
+      service_path: ${{ inputs.service_path }}
+      mono_repo: ${{ inputs.mono_repo }}
+      run_tests: ${{ inputs.run_tests }}
+      send_message: ${{ inputs.send_message }}
+    secrets:
+      deployer_access_role: ${{ secrets.DEPLOYER_ACCESS_ROLE }}
+      docker_hub_token: ${{ secrets.docker_hub_token }}
+      nexus_username: ${{ secrets.NEXUS_USERNAME }}
+      nexus_password: ${{ secrets.NEXUS_PASSWORD }}

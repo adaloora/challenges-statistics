@@ -1,0 +1,28 @@
+server:
+  uvicorn:
+    host: 0.0.0.0
+    port: 1117
+  grpc:
+    host: 0.0.0.0
+    port: 50054
+
+kafka:
+  bootstrap_servers: localhost:29092
+  group_id: challenges-statistics-behave
+  topics:
+    - user-lesson-event-payload
+  max_poll_records: 200
+  timeout_ms: 1000
+  poll_interval_ms: 500
+  max_poll_interval_ms: 300000
+  fetch_min_bytes: 1
+  auto_offset_reset: latest
+
+database:
+  postgres:
+    sqlalchemy_url: postgresql+asyncpg://postgres:postgres@localhost:5433/test_challenges
+    echo_queries: false
+    connection_pool:
+      size: 5
+      overflow: 5
+      validation: true

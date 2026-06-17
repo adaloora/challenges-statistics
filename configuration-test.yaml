@@ -1,0 +1,30 @@
+######## USED FOR LOCAL ALEMBIC UPDATE FOR - TEST-DB #######
+#   LOORA__ENV=test poetry run alembic -c challenges_statistics/db/migrations/alembic.ini upgrade head
+server:
+  uvicorn:
+    host: 0.0.0.0
+    port: 1116
+  grpc:
+    host: 0.0.0.0
+    port: 50053
+
+kafka:
+  bootstrap_servers: localhost:29092
+  group_id: challenges-statistics-events
+  topics:
+    - user-lesson-event-payload
+  max_poll_records: 200
+  timeout_ms: 1000
+  poll_interval_ms: 500
+  max_poll_interval_ms: 300000
+  fetch_min_bytes: 1
+  auto_offset_reset: earliest
+
+database:
+  postgres:
+    sqlalchemy_url: postgresql+asyncpg://postgres:postgres@localhost:5433/test_challenges
+    echo_queries: false
+    connection_pool:
+      size: 20
+      overflow: 10
+      validation: true

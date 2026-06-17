@@ -1,0 +1,28 @@
+server:
+  uvicorn:
+    host: 0.0.0.0
+    port: 1116
+  grpc:
+    host: 0.0.0.0
+    port: 50053
+
+kafka:
+  bootstrap_servers: kafka-broker-0.dev.internal.loora.tech:9094
+  group_id: challenges-statistics-events-ada-test
+  topics:
+    - user-lesson-event-payload
+  max_poll_records: 200
+  timeout_ms: 1000
+  poll_interval_ms: 500
+  max_poll_interval_ms: 300000
+  fetch_min_bytes: 1
+  auto_offset_reset: latest
+
+database:
+  postgres:
+    sqlalchemy_url: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres
+    echo_queries: false
+    connection_pool:
+      size: 20
+      overflow: 10
+      validation: true

@@ -1,0 +1,41 @@
+name: Development CI Jobs
+
+on:
+  pull_request:
+    branches:
+      - "*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.repository }}-${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  read-yaml:
+    runs-on: dev-loora-runner
+    outputs:
+      services: ${{ steps.read-cicd-yaml.outputs.object }}
+    steps:
+      - name: read cicd.yaml file
+        id: read-cicd-yaml
+        uses: loora-ai/actions-workflows/.github/actions/read-yaml@ci-v2
+        with:
+          services: challenges-statistics
+
+  call-ci-jobs:
+    needs:
+      - read-yaml
+    strategy:
+      fail-fast: false
+      matrix:
+        services: ${{ fromJson(needs.read-yaml.outputs.services) }}
+    uses: ./.github/workflows/ci.yaml
+    with:
+      service: ${{ matrix.services.name }}
+      ecr_name: ${{ matrix.services.ecrName }}
+      service_path: ${{ matrix.services.servicePath }}
+      ecr_push: false
+      version: 0.0.0
+      mono_repo: false
+      run_tests: true
+    secrets: inherit

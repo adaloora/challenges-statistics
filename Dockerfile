@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1.7-labs
+FROM python:3.12-slim
+LABEL org.opencontainers.image.authors="loora-ai"
+
+ENV LOORA__APPLICATION_ENVIRONMENT='local'
+ENV LOORA__LOG_CONFIG_FILE='logging.yaml'
+ENV LOORA__UVICORN_WORKERS=1
+
+ARG POETRY_VERSION=2.3.1
+ARG INSTALL_DIRECTORY="/opt/loora/challenges-statistics"
+ARG APPLICATION_DIRECTORY="challenges_statistics"
+
+RUN apt-get update && apt-get install -y \
+    bash vim unzip less procps curl libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=on
+ENV PIP_BREAK_SYSTEM_PACKAGES=1
+RUN pip install poetry==${POETRY_VERSION}
+RUN poetry config virtualenvs.create false
+
+# Copy project contents,
+COPY --parents \
+    ${APPLICATION_DIRECTORY}/ \
+    pyproject.toml \
+    *.yaml \
+    .env.* \
+    ${INSTALL_DIRECTORY}/
+
+WORKDIR $INSTALL_DIRECTORY
+RUN --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_USERNAME \
+    --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_PASSWORD \
+    --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_USERNAME \
+    --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_PASSWORD \
+    --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_USERNAME \
+    --mount=type=secret,id=POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_PASSWORD \
+    POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_USERNAME=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_USERNAME) \
+    POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_PASSWORD=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_CODEARTIFACT_PASSWORD) \
+    POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_USERNAME=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_USERNAME) \
+    POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_PASSWORD=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_DEVELOPMENT_PASSWORD) \
+    POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_USERNAME=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_USERNAME) \
+    POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_PASSWORD=$(cat /run/secrets/POETRY_HTTP_BASIC_LOORA_PYPI_RELEASES_PASSWORD) \
+    poetry install --no-root --only main
+
+SHELL ["/bin/bash", "-c"]
+ENTRYPOINT python -m challenges_statistics --environment ${LOORA__APPLICATION_ENVIRONMENT}
